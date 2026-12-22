@@ -1,15 +1,15 @@
-name: Publish IPTV Zenit 1.1.1
+name: Publish IPTV Zenit 1.1.2
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-release.yml'
-      - 'archive/IPTV_Zenit_1.1.1.apk'
+      - 'archive/IPTV_Zenit_1.1.2.apk'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: publish-iptv-zenit-v1-1-1
+  group: publish-iptv-zenit-v1-1-2
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,21 +23,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          file='IPTV_Zenit_1.1.1.apk'
-          tag='v1.1.1'
+          file='IPTV_Zenit_1.1.2.apk'
+          tag='v1.1.2'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = '5eddc32d422340eff021dd9eaf6bfc582782872f'
+          test "$(git hash-object "$source")" = '59efc62a0d5dde8fe0fa9981206208958aa4aaf9'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$aapt"
-          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='11' versionName='1\.1\.1'"
+          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='12' versionName='1\.1\.2'"
           "$(dirname "$aapt")/apksigner" verify --print-certs "$source"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          - Исправлен автоматический подбор декодера при плавном переключении каналов.
-          - Восстановлен резервный переход на FFmpeg.
-          - Уточнено название режима FFmpeg.
+          - Доработано планирование просмотра и записи эфира.
+          - Запись на USB-накопители и SD-карты.
+          - Улучшены обработка HLS, управление каналами и диагностика.
+          - Бесшовное переключение отключено по умолчанию.
           
           Совместимость зависит от устройства и IPTV-потока.
           NOTES
@@ -45,5 +46,5 @@ jobs:
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
             cmp "$source" "$RUNNER_TEMP/verify/$file"
           else
-            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.1.1' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.1.2' --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
