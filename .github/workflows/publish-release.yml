@@ -1,15 +1,15 @@
-name: Publish IPTV Zenit 1.1.2
+name: Publish IPTV Zenit 1.1.4
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-release.yml'
-      - 'archive/IPTV_Zenit_1.1.2.apk'
+      - 'archive/IPTV_Zenit_1.1.4.apk'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: publish-iptv-zenit-v1-1-2
+  group: publish-iptv-zenit-v1-1-4
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,28 +23,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          file='IPTV_Zenit_1.1.2.apk'
-          tag='v1.1.2'
+          file='IPTV_Zenit_1.1.4.apk'
+          tag='v1.1.4'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = '59efc62a0d5dde8fe0fa9981206208958aa4aaf9'
+          test "$(git hash-object "$source")" = '5e62d940490fc12b16fc33c416fa1f91a4795ecb'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$aapt"
-          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='12' versionName='1\.1\.2'"
+          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='14' versionName='1\.1\.4'"
           "$(dirname "$aapt")/apksigner" verify --print-certs "$source"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          - Доработано планирование просмотра и записи эфира.
-          - Запись на USB-накопители и SD-карты.
-          - Улучшены обработка HLS, управление каналами и диагностика.
-          - Бесшовное переключение отключено по умолчанию.
+          - Переработан автоматический подбор декодеров и добавлено адаптивное самообучение.
+          - Добавлены профили потоков и режимы переинициализации плеера.
+          - Улучшены восстановление воспроизведения, переключение каналов и управление пультом.
           
-          Совместимость зависит от устройства и IPTV-потока.
+          Android 6.0+. Совместимость зависит от устройства и IPTV-потока.
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
             cmp "$source" "$RUNNER_TEMP/verify/$file"
           else
-            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.1.2' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.1.4' --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
