@@ -1,15 +1,15 @@
-name: Publish IPTV Zenit 1.1.6
+name: Publish IPTV Zenit 1.1.7
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-release.yml'
-      - 'archive/IPTV_Zenit_1.1.6.apk'
+      - 'archive/IPTV_Zenit_1.1.7.apk'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: publish-iptv-zenit-v1-1-6
+  group: publish-iptv-zenit-v1-1-7
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,25 +23,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          file='IPTV_Zenit_1.1.6.apk'
-          tag='v1.1.6'
+          file='IPTV_Zenit_1.1.7.apk'
+          tag='v1.1.7'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = 'e18b36ce03d4ef6a0a3ea54254b07a190e46ae85'
+          test "$(git hash-object "$source")" = 'e96bb5d833129c98e5098312433661e9c5113df4'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$aapt"
-          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='16' versionName='1\.1\.6'"
+          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='17' versionName='1\.1\.7'"
           "$(dirname "$aapt")/apksigner" verify --print-certs "$source"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          - Улучшена переинициализация плеера при ручной смене режима декодирования.
-          - Добавлена информация о трансляции: разрешение, битрейт, FPS, кодеки и декодер.
-          - Добавлены назначение вызова информации на кнопку пульта, изменение, удаление и восстановление назначений.
-          - Оптимизировано меню настроек с сохранением привычной навигации.
-          - Исправлена потеря фокуса на границах ползунка прозрачности.
-          - Улучшена прокрутка EPG при раскрытии описаний передач.
-          - Расширена диагностика воспроизведения и аварийного завершения приложения.
+          - Добавлена медиатека фильмов и сериалов из M3U: категории, постеры, описания и продолжение просмотра.
+          - Добавлен выбор видеодвижка для отдельного фильма.
+          - Добавлены шкала и перемотка архивных передач, кнопка «К эфиру» и значки архивных каналов.
+          - Добавлен встроенный выбор папок и файлов для плейлистов, резервных копий и журналов.
+          - Расширено резервное копирование: теперь сохраняется и медиатека.
+          - Добавлены настройки даты, дня недели, размера, цвета и положения экранных часов.
+          - Добавлено настраиваемое автозакрытие окон.
+          - Расширена информация о трансляции.
+          - Улучшено управление архивом и медиатекой с пульта и сенсорного экрана.
+          - Оптимизированы загрузка обложек и обновление информационных окон.
+          - Исправлено отображение стартовой заставки и индикатора поверх готового списка каналов.
+          - Исправлена отмена загрузки плейлиста и медиатеки.
+          - Исправлена обработка запоздалой загрузки обложек при переходе между каталогами.
           
           Android 6.0+. Совместимость зависит от устройства и IPTV-потока.
           NOTES
@@ -49,5 +55,5 @@ jobs:
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
             cmp "$source" "$RUNNER_TEMP/verify/$file"
           else
-            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.1.6' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.1.7' --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
