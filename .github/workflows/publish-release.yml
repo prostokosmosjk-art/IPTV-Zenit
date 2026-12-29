@@ -1,15 +1,15 @@
-name: Publish IPTV Zenit 1.3.0
+name: Publish IPTV Zenit 1.3.1
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-release.yml'
-      - 'archive/IPTV_Zenit_1.3.0.apk'
+      - 'archive/IPTV_Zenit_1.3.1.apk'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: publish-iptv-zenit-v1-3-0
+  group: publish-iptv-zenit-v1-3-1
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,33 +23,40 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          file='IPTV_Zenit_1.3.0.apk'
-          tag='v1.3.0'
+          file='IPTV_Zenit_1.3.1.apk'
+          tag='v1.3.1'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = '9c83c96fd1c59a8710ab3e95ec41bb8887d59e49'
+          test "$(git hash-object "$source")" = '017a0e5fdfab91c732587722badec016bcf8d3a8'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$aapt"
-          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='[0-9]+' versionName='1\.3\.0'"
-          "$(dirname "$aapt")/apksigner" verify --print-certs "$source"
+          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='74' versionName='1\.3\.1'"
+          "$aapt" dump permissions "$source" | grep -F 'android.permission.REQUEST_INSTALL_PACKAGES'
+          signer="$(dirname "$aapt")/apksigner"
+          "$signer" verify --print-certs "$source" | tee "$RUNNER_TEMP/new-signers.txt"
+          "$signer" verify --print-certs archive/IPTV_Zenit_1.3.0.apk > "$RUNNER_TEMP/old-signers.txt"
+          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/new-signers.txt" | sort > "$RUNNER_TEMP/new-digests.txt"
+          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/old-signers.txt" | sort > "$RUNNER_TEMP/old-digests.txt"
+          test -s "$RUNNER_TEMP/new-digests.txt"
+          cmp "$RUNNER_TEMP/new-digests.txt" "$RUNNER_TEMP/old-digests.txt"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          - Собственные группы каналов из одного или нескольких плейлистов: создание, массовое добавление, копирование, перемещение, сортировка, переименование и удаление. Исходные группы и избранное независимы.
-          - Запуск со списка групп без автоматического воспроизведения; выбор групп над списком на смартфонах и в боковом меню ТВ; назначение стрелки влево на пульте.
-          - Остановка трансляции с возвратом к списку, назначение действия на «Назад», принудительный поворот экрана.
-          - Статус EPG, время последнего успешного обновления и ручное обновление без смены источника.
-          - Системное PiP с действием «Развернуть» и встроенное мини-окно с основным плеером без второго декодера, сохранение ориентации.
-          - Ручная коррекция яркости изображения, контрастности, насыщенности и гаммы от −30 до +30% с шагом 5%, сброс коррекции.
-          - Интенсивность FXAA и адаптивной резкости 0–100% с шагом 5%; сравнение исходного и обработанного изображения с разделителем и подписями. Изменение интенсивности подключённых фильтров без перезапуска.
-          - Улучшено возвращение к регулировкам после подключения GPU-коррекции; изменения на паузе видны после продолжения.
-          - Начальный буфер 250/500/1500 мс, быстрый режим по умолчанию; предпросмотр архивных передач без звука с задержкой 1,5 секунды.
-          - Фоновая и ручная проверка обновлений через GitHub Releases, скачивание APK, возможность отложить или пропустить версию, ручное подтверждение установки.
-          - Обновлена встроенная инструкция; проведено регрессионное тестирование логики приложения.
+          - Доработан индивидуальный и общий сдвиг времени EPG с обновлением телепрограммы, инфопанели и списков каналов, включая избранное и собственные группы.
+          - Добавлено отображение прошедших передач для каналов без архива за последние 24 часа при наличии данных телепрограммы.
+          - Доработаны обработка часовых поясов XMLTV, накопление истории EPG и выбор резервного источника при устаревших данных провайдера.
+          - Добавлено быстрое перемещение каналов в избранном и собственных группах с пульта: вверх/вниз, OK — сохранить, Назад — отменить.
+          - Добавлена независимая последовательная нумерация каналов в локальном и общем избранном, а также собственных группах; цифровые кнопки пульта учитывают порядок текущего списка.
+          - Добавлен контроль остановки видеокадров при продолжающемся воспроизведении архива с ограниченным автоматическим восстановлением и расширенной диагностикой.
+          - Добавлено однократное офлайн-окно «Что нового» при первом запуске версии с прокруткой длинного текста на ТВ и мобильных устройствах.
+          - Доработано обновление из GitHub: загрузка APK с проверкой размера, версии, имени пакета и подписи, автоматическое открытие системного установщика с подтверждением пользователя; при активной записи или TimeShift установка откладывается.
+          - Обновлена встроенная инструкция.
+          - Проведены регрессионные проверки логики приложения на уровне кода и JVM.
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
             cmp "$source" "$RUNNER_TEMP/verify/$file"
+            gh release edit "$tag" --title 'IPTV Зенит 1.3.1' --notes-file "$RUNNER_TEMP/notes.md" --latest
           else
-            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.3.0' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.3.1' --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
