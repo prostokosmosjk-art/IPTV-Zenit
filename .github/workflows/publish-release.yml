@@ -37,8 +37,8 @@ jobs:
           signer="$(dirname "$aapt")/apksigner"
           "$signer" verify --print-certs "$source" | tee "$RUNNER_TEMP/new-signers.txt"
           "$signer" verify --print-certs archive/IPTV_Zenit_1.3.0.apk > "$RUNNER_TEMP/old-signers.txt"
-          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/new-signers.txt" | sort > "$RUNNER_TEMP/new-digests.txt"
-          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/old-signers.txt" | sort > "$RUNNER_TEMP/old-digests.txt"
+          sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]*certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/new-signers.txt" | sort -u > "$RUNNER_TEMP/new-digests.txt"
+          sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]*certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/old-signers.txt" | sort -u > "$RUNNER_TEMP/old-digests.txt"
           test -s "$RUNNER_TEMP/new-digests.txt"
           cmp "$RUNNER_TEMP/new-digests.txt" "$RUNNER_TEMP/old-digests.txt"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
