@@ -1,15 +1,15 @@
-name: Publish IPTV Zenit 1.3.4
+name: Publish IPTV Zenit 1.3.5
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-release.yml'
-      - 'archive/IPTV_Zenit_1.3.4.apk'
+      - 'archive/IPTV_Zenit_1.3.5.apk'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: publish-iptv-zenit-v1-3-4
+  group: publish-iptv-zenit-v1-3-5
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,37 +23,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          file='IPTV_Zenit_1.3.4.apk'
-          tag='v1.3.4'
+          file='IPTV_Zenit_1.3.5.apk'
+          tag='v1.3.5'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = '037e491364e588f92189f9fc8c46c7000b72eb57'
+          test "$(git hash-object "$source")" = 'a381ca8e23e395f58db0cd3f03c20fcf43563412'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$aapt"
-          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='77' versionName='1\.3\.4'"
+          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='78' versionName='1\.3\.5'"
           "$aapt" dump permissions "$source" | grep -F 'android.permission.REQUEST_INSTALL_PACKAGES'
           signer="$(dirname "$aapt")/apksigner"
           "$signer" verify --print-certs "$source" | tee "$RUNNER_TEMP/new-signers.txt"
-          "$signer" verify --print-certs archive/IPTV_Zenit_1.3.3.apk > "$RUNNER_TEMP/old-signers.txt"
+          "$signer" verify --print-certs archive/IPTV_Zenit_1.3.4.apk > "$RUNNER_TEMP/old-signers.txt"
           sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]*certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/new-signers.txt" | sort -u > "$RUNNER_TEMP/new-digests.txt"
           sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]*certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/old-signers.txt" | sort -u > "$RUNNER_TEMP/old-digests.txt"
           test -s "$RUNNER_TEMP/new-digests.txt"
           cmp "$RUNNER_TEMP/new-digests.txt" "$RUNNER_TEMP/old-digests.txt"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          - Добавлены независимые стили управления прямым эфиром и архивом: классический и единая панель.
-          - Обновлены векторные пиктограммы панелей управления эфиром и архивом.
-          - Добавлена кнопка полноэкранного режима при просмотре архива, фильмов и записей на смартфонах и планшетах.
-          - Добавлен индикатор просмотра архива с датой и временем, отображаемый вместе с элементами управления и скрываемый при обычном просмотре.
-          - Добавлено переключение на соседний канал из архива в прямой эфир с пульта; сохраняется последняя позиция архива в пределах сеанса приложения для последующего возврата без фонового воспроизведения.
-          - Информационная панель появляется при закрытии списка каналов на ТВ и в горизонтальном мобильном режиме без повторного запуска потока, с учётом настроек.
+          - Переработана навигация списка каналов на ТВ: OK открывает каналы, ← — группы, повторное ← — боковое меню. В чистом эфире ← и → возвращают предыдущий канал.
+          - Добавлен единый редактор интерфейса в настройках оформления: порядок и видимость кнопок верхней панели, системных групп и боковой навигации. Кнопки верхней панели переносятся на следующие ряды без уменьшения их размера.
+          - Панель групп наследует прозрачность списка каналов, боковое меню сохраняет прежнее оформление. Упрощена шапка групп; ширина списков настраивается в одном разделе.
+          - Упрощено сенсорное управление в классическом эфире: касание видео открывает список, касание свободного видео закрывает панели. Сохранена отдельная кнопка полноэкранного режима и поворота.
+          - Простой режим просмотра сохранён без дополнительных панелей; стили управления эфиром и архивом остаются независимыми.
           - Обновлены встроенная инструкция и окно «Что нового».
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
             cmp "$source" "$RUNNER_TEMP/verify/$file"
-            gh release edit "$tag" --title 'IPTV Зенит 1.3.4' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release edit "$tag" --title 'IPTV Зенит 1.3.5' --notes-file "$RUNNER_TEMP/notes.md" --latest
           else
-            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.3.4' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.3.5' --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
