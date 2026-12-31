@@ -1,15 +1,15 @@
-name: Publish IPTV Zenit 1.3.7
+name: Publish IPTV Zenit 1.3.8
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-release.yml'
-      - 'archive/IPTV_Zenit_1.3.7.apk'
+      - 'archive/IPTV_Zenit_1.3.8.apk'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: publish-iptv-zenit-v1-3-7
+  group: publish-iptv-zenit-v1-3-8
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,36 +23,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          file='IPTV_Zenit_1.3.7.apk'
-          tag='v1.3.7'
+          file='IPTV_Zenit_1.3.8.apk'
+          tag='v1.3.8'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = 'e8ed925fa9fb26c2919c1788c16c5bbde8372b03'
+          test "$(git hash-object "$source")" = 'e51885d2c7fff340c7d6a155a0e33cba1b82fdc5'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$aapt"
-          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='80' versionName='1\.3\.7'"
+          "$aapt" dump badging "$source" | grep -E "^package: name='ru\.jkonly\.iptv' versionCode='81' versionName='1\.3\.8'"
           "$aapt" dump permissions "$source" | grep -F 'android.permission.REQUEST_INSTALL_PACKAGES'
           signer="$(dirname "$aapt")/apksigner"
           "$signer" verify --print-certs "$source" | tee "$RUNNER_TEMP/new-signers.txt"
-          "$signer" verify --print-certs archive/IPTV_Zenit_1.3.6.apk > "$RUNNER_TEMP/old-signers.txt"
+          "$signer" verify --print-certs archive/IPTV_Zenit_1.3.7.apk > "$RUNNER_TEMP/old-signers.txt"
           sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]*certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/new-signers.txt" | sort -u > "$RUNNER_TEMP/new-digests.txt"
           sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]*certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/old-signers.txt" | sort -u > "$RUNNER_TEMP/old-digests.txt"
           test -s "$RUNNER_TEMP/new-digests.txt"
           cmp "$RUNNER_TEMP/new-digests.txt" "$RUNNER_TEMP/old-digests.txt"
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          - При переключении на резервный поток сохраняются телепрограмма и индивидуальная поправка выбранного канала.
-          - Для часовых версий приоритет имеет собственная EPG. При её отсутствии используется расписание основной версии с автоматическим смещением; ручная поправка заменяет автоматическую.
-          - Добавлена собственная панель воспроизведения медиатеки и записей: перемотка, пауза, формат изображения, выбор дорожек и движка, управление пультом и касанием.
-          - Краткая телепрограмма на ТВ перенесена вправо от выделенного канала: текущая и до двух следующих передач, прозрачность общая со списком каналов и телегидом.
-          - При ручном выборе декодера профиля сразу запускается выбранный движок, без промежуточного запуска ранее запомненного.
-          - Исправлена переинициализация после временного отказа адаптера при смене канала; при полной переинициализации добавлен защитный интервал освобождения ресурсов. Порядок автоподбора декодеров и обычное быстрое переключение сохранены.
+          - Добавлен индивидуальный выбор источника одноимённого канала: «Авто» или конкретный поток с сохранением выбора. При включённом автоподборе резервов доступны контекстное меню канала и меню «•••», на смартфоне — кнопка «Источники N» рядом с полноэкранным режимом при наличии альтернатив. Часовые версии не смешиваются.
+          - Доработана панель воспроизведения фильмов, сериалов и записей: прямой выбор доступных аудиодорожек, субтитров и качества видео; сохранены регулировки громкости, яркости и жесты.
+          - Предпросмотр каналов теперь доступен также в общем избранном и собственных группах, включая каналы других плейлистов.
+          - Ускорен предпросмотр архивных передач: задержка сокращена до 500 мс. Для предпросмотра предпочтительно качество до 720p при наличии подходящей дорожки, без перекодирования.
+          - Оптимизированы обработка больших плейлистов, потребление памяти при работе с EPG и её фоновая загрузка после запуска эфира.
+          - Доработаны восстановление нестабильных HLS-потоков и диагностика проблем воспроизведения, в том числе UHD. Порядок автоподбора декодеров сохранён.
+          - Исправлено возможное аварийное завершение приложения при закрытии фоновой проверки обновлений.
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
             cmp "$source" "$RUNNER_TEMP/verify/$file"
-            gh release edit "$tag" --title 'IPTV Зенит 1.3.7' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release edit "$tag" --title 'IPTV Зенит 1.3.8' --notes-file "$RUNNER_TEMP/notes.md" --latest
           else
-            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.3.7' --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.3.8' --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
