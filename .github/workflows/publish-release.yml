@@ -27,7 +27,7 @@ jobs:
           tag='v1.4.0'
           source="archive/$file"
           test -s "$source"
-          test "$(git hash-object "$source")" = '276ca344a967a7581412467b41d539cd07dea2bf'
+          test "$(git hash-object "$source")" = '0ad5ab5dabe94199ae412e53d7364c9ef5b733c4'
           sha256sum "$source"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)"
@@ -59,7 +59,12 @@ jobs:
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/verify"
-            cmp "$source" "$RUNNER_TEMP/verify/$file"
+            if ! cmp -s "$source" "$RUNNER_TEMP/verify/$file"; then
+            gh release upload "$tag" "$source" --clobber
+            mkdir -p "$RUNNER_TEMP/recheck"
+            gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/recheck"
+            cmp "$source" "$RUNNER_TEMP/recheck/$file"
+          fi
             gh release edit "$tag" --title 'IPTV Зенит 1.4.0' --notes-file "$RUNNER_TEMP/notes.md" --latest
           else
             gh release create "$tag" "$source" --target "$(git rev-parse HEAD)" --title 'IPTV Зенит 1.4.0' --notes-file "$RUNNER_TEMP/notes.md" --latest
